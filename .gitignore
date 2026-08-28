@@ -1,0 +1,35 @@
+# Python and MATLAB local state
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.DS_Store
+*.asv
+
+# Data, waveform exports, trained weights, and generated results are local only.
+/data/*
+!/data/README.md
+/dataset_25k/
+/dataset_joint13_v2/
+/dataset_40k_cases.csv
+/dataset_40k_cases_labeled.csv
+/windkessel_scoring_40k/
+/generate_data/clinical_batch_results*/
+/generate_data/prior_outputs/
+/generate_data/partial_observation_benchmark*/
+/sbi/artifacts/
+/sbi/reports/
+/outputs/
+
+# Typical simulation and ML artifacts, wherever they are generated.
+*.parquet
+*.mat
+*.npz
+*.npy
+*.pt
+*.pth
+*.ckpt
+*.png
+*.pdf
+*.csv
+*.log

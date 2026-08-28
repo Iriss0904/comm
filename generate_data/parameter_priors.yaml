@@ -1,0 +1,127 @@
+# Distribution-aware priors for the 13 simulator inputs.
+#
+# Source of numbers: work_summary/distribution_aware_priors_13_hemodynamic_inputs.md
+# Sampling contract (see sample_parameter_priors.py):
+#   * Each parameter is assigned ONE Latin-Hypercube coordinate u in [0, 1].
+#   * x = F_prior^{-1}(u), where F_prior is the (possibly mixture) inverse CDF below.
+#   * Mixtures partition [0, 1] by cumulative component weight, so component
+#     proportions are deterministic and the LHS stratification is preserved on
+#     every dimension (rare tails get an exact, not random, share of samples).
+#
+# Families:
+#   truncated_normal    : lower, upper, mean, sd
+#   truncated_lognormal : lower, upper, median, log_sd   (sd is on the log scale)
+#   mixture             : ordered list of components, weights must sum to 1.0
+#       point        : weight, value
+#       beta_band    : weight, lower, upper, a, b        (x = lower + (upper-lower)*Beta(a,b)^{-1})
+#       normal_band  : weight, lower, upper, mean, sd    (truncated normal on [lower, upper])
+#
+# `integer: true` rounds the sampled value to the nearest integer (HR only).
+
+Elv_max:
+  family: truncated_normal
+  lower: 0.5
+  upper: 2.5
+  mean: 1.9
+  sd: 0.35
+  evidence: medium
+
+Erv_max:
+  family: truncated_lognormal
+  lower: 0.3
+  upper: 2.0
+  median: 0.55
+  log_sd: 0.30
+  evidence: low_medium
+
+scale_factor:
+  family: truncated_lognormal
+  lower: 0.5
+  upper: 1.8
+  median: 1.0
+  log_sd: 0.27
+  evidence: medium_low
+
+Rpulm_scale:
+  family: truncated_lognormal
+  lower: 0.35
+  upper: 2.0
+  median: 1.0
+  log_sd: 0.42
+  evidence: medium_low
+
+HR:
+  family: truncated_normal
+  lower: 60
+  upper: 100
+  mean: 72
+  sd: 10.5
+  integer: true
+  evidence: high
+
+leak_mi:
+  family: mixture
+  evidence: medium
+  components:
+    - {kind: point,     weight: 0.800, value: 0.0}
+    - {kind: beta_band, weight: 0.170, lower: 0.001, upper: 0.025, a: 1.2, b: 5.0}  # mild
+    - {kind: beta_band, weight: 0.025, lower: 0.025, upper: 0.060, a: 1.2, b: 4.0}  # moderate
+    - {kind: beta_band, weight: 0.005, lower: 0.060, upper: 0.100, a: 1.2, b: 3.0}  # severe
+
+leak_ao:
+  family: mixture
+  evidence: medium
+  components:
+    - {kind: point,     weight: 0.890, value: 0.0}
+    - {kind: beta_band, weight: 0.105, lower: 0.001, upper: 0.025, a: 1.2, b: 5.0}  # mild
+    - {kind: beta_band, weight: 0.004, lower: 0.025, upper: 0.060, a: 1.2, b: 4.0}  # moderate
+    - {kind: beta_band, weight: 0.001, lower: 0.060, upper: 0.100, a: 1.2, b: 3.0}  # severe
+
+leak_ti:
+  family: mixture
+  evidence: medium_low
+  components:
+    - {kind: point,     weight: 0.500, value: 0.0}
+    - {kind: beta_band, weight: 0.450, lower: 0.0005, upper: 0.015, a: 1.2, b: 5.0}  # trace/mild
+    - {kind: beta_band, weight: 0.040, lower: 0.015,  upper: 0.050, a: 1.2, b: 4.0}  # moderate
+    - {kind: beta_band, weight: 0.010, lower: 0.050,  upper: 0.100, a: 1.2, b: 3.0}  # severe
+
+leak_po:
+  family: mixture
+  evidence: low_medium
+  components:
+    - {kind: point,     weight: 0.650, value: 0.0}
+    - {kind: beta_band, weight: 0.340, lower: 0.0005, upper: 0.010, a: 1.2, b: 5.0}  # trace/mild
+    - {kind: beta_band, weight: 0.010, lower: 0.010,  upper: 0.100, a: 1.2, b: 4.0}  # moderate/severe
+
+CQmi:
+  family: mixture
+  evidence: low_medium
+  components:
+    - {kind: normal_band, weight: 0.970, lower: 75,  upper: 350, mean: 305, sd: 30}  # open valve
+    - {kind: beta_band,   weight: 0.020, lower: 180, upper: 260, a: 1.0, b: 1.0}     # mild stenosis
+    - {kind: beta_band,   weight: 0.008, lower: 120, upper: 180, a: 1.0, b: 1.0}     # moderate
+    - {kind: beta_band,   weight: 0.002, lower: 75,  upper: 120, a: 1.0, b: 1.0}     # severe
+
+CQao:
+  family: mixture
+  evidence: medium_low
+  components:
+    - {kind: normal_band, weight: 0.940, lower: 60,  upper: 300, mean: 255, sd: 30}  # open valve
+    - {kind: beta_band,   weight: 0.040, lower: 170, upper: 230, a: 1.0, b: 1.0}     # mild AS
+    - {kind: beta_band,   weight: 0.015, lower: 110, upper: 170, a: 1.0, b: 1.0}     # moderate
+    - {kind: beta_band,   weight: 0.005, lower: 60,  upper: 110, a: 1.0, b: 1.0}     # severe
+
+CQtri:
+  family: mixture
+  evidence: low
+  components:
+    - {kind: normal_band, weight: 0.990, lower: 80, upper: 400, mean: 350, sd: 35}   # open valve
+    - {kind: beta_band,   weight: 0.010, lower: 80, upper: 200, a: 1.0, b: 1.0}      # rare stenosis
+
+CQpo:
+  family: mixture
+  evidence: low
+  components:
+    - {kind: normal_band, weight: 0.990, lower: 70, upper: 350, mean: 305, sd: 30}   # open valve
+    - {kind: beta_band,   weight: 0.010, lower: 70, upper: 170, a: 1.0, b: 1.0}      # rare stenosis

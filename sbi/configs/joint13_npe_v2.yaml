@@ -1,0 +1,96 @@
+version: 2
+name: joint13_npe_v2
+v1_freeze_manifest: sbi/artifacts/joint13_npe_v2/v1_freeze_manifest.json
+base_contract: sbi/configs/multimodal_identifiability_v1.yaml
+prior_contract: generate_data/parameter_priors.yaml
+
+cohort:
+  manifest: sbi/artifacts/25k/dataset_25k_manifest.parquet
+  cases: dataset_25k/clinical_batch_results_prior_25k/cases.csv
+  waveform_cache: sbi/artifacts/multimodal_v1/waveforms_3ch_128.npz
+  required_splits: [train, validation, calibration, test]
+  expected_split_sizes: {train: 14779, validation: 2463, calibration: 3694, test: 3697}
+
+scenarios: [M0, M1, M2, M3, M4]
+target_order:
+  - param_Elv_max
+  - param_Erv_max
+  - param_scale_factor
+  - param_Rpulm_scale
+  - param_CQmi
+  - param_CQao
+  - param_CQtri
+  - param_CQpo
+  - param_HR
+  - param_leak_mi
+  - param_leak_ao
+  - param_leak_ti
+  - param_leak_po
+core_targets: 9
+leak_targets: 4
+known_observed:
+  M0: []
+  M1: [param_HR]
+  M2: [param_HR]
+  M3: [param_HR]
+  M4: [param_HR]
+
+parameter_transform:
+  core: configured_prior_logit_then_train_only_standardize
+  positive_leak_severity: configured_positive_support_logit_then_train_positive_only_standardize
+  leak_presence_threshold: 0.0
+
+model:
+  context_dim: 64
+  flow_transforms: 3
+  hidden_dim: 96
+  scenario_sampling: balanced_per_case_per_epoch
+  gradient_clip: 5.0
+
+# Pre-registered before any v2 final-holdout evaluation. Positive weights are
+# sqrt(negative / positive), capped at 3 to improve rare-event gradients while
+# avoiding a deliberately distorted probability scale; temperature calibration
+# below is fitted only after training on the calibration split.
+leak_imbalance:
+  presence_positive_weights: [2.0, 3.0, 1.0, 1.34]
+  selection_split: validation
+  selection_metric: validation_raw_joint_nll
+
+calibration:
+  presence: temperature_per_seed_scenario_leak
+  severity: pooled_across_scenarios_per_leak_positive_only
+  coverage_levels: [0.50, 0.80, 0.90, 0.95]
+  fit_split: calibration
+  final_holdout_used_for_fit: false
+
+training:
+  seeds: [20260811, 20260812, 20260813]
+  epochs: 35
+  patience: 6
+  batch_size: 512
+  learning_rate: 0.0008
+  weight_decay: 0.000001
+  posterior_samples: 128
+  empirical_neighbors: 128
+
+smoke:
+  max_train_cases: 2000
+  max_validation_cases: 500
+  epochs: 3
+  posterior_samples: 64
+
+scenario_specific_upper_bound:
+  enabled: true
+  seed: 20260811
+  epochs: 35
+  compare_split: validation
+
+final_holdout:
+  status: registered_not_generated
+  simulator_seed: 20260814
+  requested_cases: 6500
+  required_eligible_cases: 5000
+  metrics_withheld_until_model_and_calibrators_frozen: true
+
+artifacts: sbi/artifacts/joint13_npe_v2
+registry: sbi/artifacts/joint13_npe_v2/v2_experiment_registry.json

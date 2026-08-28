@@ -1,0 +1,77 @@
+version: 1
+cohort:
+  manifest: sbi/artifacts/25k/dataset_25k_manifest.parquet
+  eligibility_flag: scenario_eligible
+  required_splits: [train, validation, calibration, test]
+  expected_cases: 24633
+  split_policy: fixed_case_level_split_v1
+
+# This contract describes simulation observations, not a claim that every
+# channel is presently available in routine clinical care.  Each report must
+# retain this distinction.
+canonical_modalities:
+  waveform:
+    channels: [Q_ao, P_sas, P_pas]
+    source: timeseries
+    window_seconds: 5.0
+    sample_rate_hz: 125
+  bedside:
+    fields: [HR, SBP, DBP, CO]
+    source: metrics
+  echo:
+    fields: [EDV_lv, ESV_lv, EDV_rv, ESV_rv]
+    source: metrics
+  right_heart:
+    fields: [sPAP, dPAP, RAP, PCWP]
+    source: metrics
+
+# MAP/PP and EF are deliberately excluded because they are derived from the
+# retained bedside and volume fields.  Their inclusion would duplicate input
+# information during the first identifiability screen.
+excluded_derived_fields:
+  - MAP
+  - PP
+  - EF_lv
+  - EF_rv
+
+# SBP and DBP are derived from the same simulated arterial-pressure signal as
+# P_sas.  M2 therefore represents a simulated combined-observation scenario,
+# not independent clinical information gain; reports must state this caveat.
+known_simulator_dependencies:
+  - P_sas -> [SBP, DBP]
+
+scenarios:
+  M0:
+    label: waveform
+    observed_waveforms: [Q_ao, P_sas]
+    observed_scalars: []
+  M1:
+    label: bedside
+    observed_waveforms: []
+    observed_scalars: [HR, SBP, DBP, CO]
+  M2:
+    label: waveform_plus_bedside
+    observed_waveforms: [Q_ao, P_sas]
+    observed_scalars: [HR, SBP, DBP, CO]
+  M3:
+    label: waveform_bedside_echo
+    observed_waveforms: [Q_ao, P_sas]
+    observed_scalars: [HR, SBP, DBP, CO, EDV_lv, ESV_lv, EDV_rv, ESV_rv]
+  M4:
+    label: waveform_bedside_echo_right_heart
+    observed_waveforms: [Q_ao, P_sas]
+    observed_scalars: [HR, SBP, DBP, CO, EDV_lv, ESV_lv, EDV_rv, ESV_rv, sPAP, dPAP, RAP, PCWP]
+
+targets:
+  continuous:
+    - param_Elv_max
+    - param_Erv_max
+    - param_scale_factor
+    - param_Rpulm_scale
+    - param_CQmi
+    - param_CQao
+    - param_CQtri
+    - param_CQpo
+    - param_HR
+  leaks: [param_leak_mi, param_leak_ao, param_leak_ti, param_leak_po]
+  rule: HR is only a target in scenarios without observed HR
